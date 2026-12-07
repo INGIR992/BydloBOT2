@@ -1,0 +1,10 @@
+node_modules/
+bin/
+.env
+.git/
+.gitignore
+*.log
+cookies.txt
+test/
+.DS_Store
+Thumbs.db

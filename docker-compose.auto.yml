@@ -1,0 +1,40 @@
+# Готовый compose для 100% АВТООБНОВЛЕНИЯ бота с GitHub Container Registry (GHCR).
+# 1. В .env укажите BOT_IMAGE=ghcr.io/<ваш-ник-на-github>/<название-репозитория>:latest
+# 2. Запустите один раз: docker compose -f docker-compose.auto.yml up -d
+# После каждого git push в main бот сам обновится на сервере в течение 5 минут!
+# Watchtower обновляет ТОЛЬКО контейнер bydlobot2 (по метке) и не трогает другие контейнеры на сервере.
+
+services:
+  music-bot:
+    image: ${BOT_IMAGE}
+    container_name: bydlobot2
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    # Раскомментируйте, если нужны cookies для YouTube:
+    # volumes:
+    #   - ./cookies.txt:/app/cookies.txt:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: bydlobot2-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=300
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

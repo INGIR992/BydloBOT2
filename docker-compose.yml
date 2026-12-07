@@ -1,0 +1,18 @@
+services:
+  music-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bydlobot2
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    # Раскомментируйте, если YouTube на VPS начнёт требовать cookies (и укажите YTDLP_COOKIES_FILE=/app/cookies.txt в .env):
+    # volumes:
+    #   - ./cookies.txt:/app/cookies.txt:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

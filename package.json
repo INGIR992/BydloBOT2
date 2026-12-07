@@ -1,0 +1,27 @@
+{
+  "name": "discord-music-bot",
+  "version": "1.0.0",
+  "description": "Multi-platform Discord music bot supporting direct media URLs, YouTube, SoundCloud, and Spotify (tracks, playlists, and search).",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "setup:ytdlp": "node scripts/setup-ytdlp.js",
+    "check": "node --test test",
+    "test": "node --test test"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.0",
+    "@noble/ciphers": "^2.4.0",
+    "@snazzah/davey": "^0.1.9",
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.7",
+    "ffmpeg-static": "^5.2.0",
+    "opusscript": "^0.1.1",
+    "undici": "^6.21.0"
+  }
+}
