@@ -1,12 +1,11 @@
 # Готовый compose для 100% АВТООБНОВЛЕНИЯ бота с GitHub Container Registry (GHCR).
-# 1. В .env укажите BOT_IMAGE=ghcr.io/<ваш-ник-на-github>/<название-репозитория>:latest
-# 2. Запустите один раз: docker compose -f docker-compose.auto.yml up -d
+# Запустите один раз рядом с .env: docker compose -f docker-compose.auto.yml up -d
 # После каждого git push в main бот сам обновится на сервере в течение 5 минут!
 # Watchtower обновляет ТОЛЬКО контейнер bydlobot2 (по метке) и не трогает другие контейнеры на сервере.
 
 services:
   music-bot:
-    image: ${BOT_IMAGE}
+    image: ${BOT_IMAGE:-ghcr.io/ingir992/bydlobot2:latest}
     container_name: bydlobot2
     restart: unless-stopped
     init: true

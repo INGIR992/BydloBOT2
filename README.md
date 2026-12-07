@@ -106,7 +106,7 @@ npm test
 ### Вариант 1 — Обновление одной командой (`git pull`)
 Один раз на сервере клонируйте репозиторий и перенесите `.env`:
 ```bash
-git clone https://github.com/<ваш-ник>/<репозиторий>.git BydloBot2
+git clone https://github.com/INGIR992/BydloBOT2.git BydloBot2
 cd BydloBot2
 chmod +x update.sh
 # положите ваш .env сюда
@@ -118,14 +118,10 @@ docker compose up -d --build
 ```
 
 ### Вариант 2 — Полное автообновление (Watchtower + GHCR, 0 команд от друга)
-В репозитории уже настроен GitHub Actions workflow `.github/workflows/docker-publish.yml`, который после каждого `git push` в `main` автоматически собирает образ для `amd64` и `arm64` в `ghcr.io`.
+В репозитории уже настроен GitHub Actions workflow `.github/workflows/docker-publish.yml`, который после каждого `git push` в `main` автоматически собирает образ `ghcr.io/ingir992/bydlobot2:latest` для `amd64` и `arm64`.
 
-1. На GitHub в разделе **Packages** откройте пакет образа и сделайте его публичным (**Change visibility → Public**), если репозиторий приватный — либо войдите на сервере через `docker login ghcr.io`.
-2. В `.env` на сервере добавьте строку:
-   ```env
-   BOT_IMAGE=ghcr.io/<ваш-ник>/<репозиторий>:latest
-   ```
-3. Один раз запустите:
+1. После первой сборки GitHub Actions откройте пакет `bydlobot2` на GitHub → **Package settings → Change visibility → Public** (делается один раз).
+2. На сервере в папке с `.env` один раз запустите:
    ```bash
    docker compose -f docker-compose.auto.yml up -d
    ```
