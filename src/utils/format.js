@@ -5,8 +5,8 @@ export const PLATFORMS = {
   soundcloud: { id: 'soundcloud', name: 'SoundCloud', emoji: '☁️', color: 0xff5500 },
   spotify: { id: 'spotify', name: 'Spotify', emoji: '🟢', color: 0x1db954 },
   tiktok: { id: 'tiktok', name: 'TikTok', emoji: '🎵', color: 0xff0050 },
-  direct: { id: 'direct', name: 'Медиафайл', emoji: '🔗', color: 0x5865f2 },
-  generic: { id: 'generic', name: 'Веб-медиа', emoji: '🌐', color: 0x5865f2 },
+  direct: { id: 'direct', name: 'Файл по ссылке', emoji: '🔗', color: 0x5865f2 },
+  generic: { id: 'generic', name: 'Ссылка', emoji: '🌐', color: 0x5865f2 },
 };
 
 export function getPlatformMeta(platform) {
@@ -115,7 +115,7 @@ export function createNowPlayingEmbed(track, state) {
     .addFields(
       { name: 'Громкость', value: `${state.volume}%`, inline: true },
       { name: 'Повтор', value: loopLabels[state.loopMode] || 'Выкл', inline: true },
-      { name: 'В очереди', value: `${state.queueLength} шт.`, inline: true }
+      { name: 'В очереди', value: `${state.queueLength}`, inline: true }
     );
 
   if (track.url && isValidHttpUrl(track.url)) {
@@ -125,7 +125,7 @@ export function createNowPlayingEmbed(track, state) {
     embed.setThumbnail(track.thumbnail);
   }
   if (track.requestedBy) {
-    embed.setFooter({ text: `Запросил: ${track.requestedBy}${state.paused ? ' • На паузе' : ''}` });
+    embed.setFooter({ text: `Включил: ${track.requestedBy}${state.paused ? ' • На паузе' : ''}` });
   } else if (state.paused) {
     embed.setFooter({ text: 'На паузе' });
   }

@@ -46,7 +46,10 @@ function createBotClient(playerManager, { withMessageContent }) {
     );
     const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${readyClient.user.id}&permissions=3165184&scope=bot%20applications.commands`;
     console.log(`[Bot] Ссылка для приглашения на сервер: ${inviteUrl}`);
-    readyClient.user.setActivity('музыку • /играть', { type: ActivityType.Listening });
+    readyClient.user.setActivity({
+      name: '🎵 /play — включить музыку',
+      type: ActivityType.Custom,
+    });
 
     try {
       await registerSlashCommands(readyClient);
@@ -72,15 +75,20 @@ function createBotClient(playerManager, { withMessageContent }) {
     }
   });
 
-  // Auto-disconnect if everyone leaves the voice channel
+  // Auto-disconnect after 10 min if everyone leaves the voice channel (even if music is playing)
   client.on(Events.VoiceStateUpdate, (oldState, newState) => {
     const guildId = oldState.guild.id;
     const player = playerManager.get(guildId);
     if (!player || !player.voiceChannelId) return;
 
-    if (oldState.id === client.user?.id && !newState.channelId) {
-      playerManager.destroy(guildId);
-      return;
+    if (oldState.id === client.user?.id) {
+      if (!newState.channelId) {
+        playerManager.destroy(guildId);
+        return;
+      }
+      if (newState.channelId !== player.voiceChannelId) {
+        player.voiceChannelId = newState.channelId;
+      }
     }
 
     const channel = oldState.guild.channels.cache.get(player.voiceChannelId);
@@ -88,9 +96,9 @@ function createBotClient(playerManager, { withMessageContent }) {
 
     const humanMembers = channel.members.filter((m) => !m.user.bot);
     if (humanMembers.size === 0) {
-      player.scheduleIdleDisconnect();
-    } else if (player.currentTrack || player.queue.length > 0) {
-      player.clearIdleTimer();
+      player.scheduleAloneDisconnect();
+    } else {
+      player.clearAloneTimer();
     }
   });
 

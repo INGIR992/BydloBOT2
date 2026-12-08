@@ -95,6 +95,7 @@ export class GuildPlayer {
     this.pausedTotalMs = 0;
 
     this.idleTimer = null;
+    this.aloneTimer = null;
     this.nowPlayingMessage = null;
 
     this.audioPlayer.on('stateChange', (oldState, newState) => {
@@ -208,6 +209,13 @@ export class GuildPlayer {
     }
 
     connection.subscribe(this.audioPlayer);
+
+    const humanMembers = voiceChannel.members?.filter((m) => !m.user?.bot);
+    if (humanMembers && humanMembers.size === 0) {
+      this.scheduleAloneDisconnect();
+    } else {
+      this.clearAloneTimer();
+    }
   }
 
   enqueue(tracks, { playNow = false } = {}) {
@@ -373,6 +381,7 @@ export class GuildPlayer {
       const ok = this.audioPlayer.unpause();
       if (ok) {
         this.paused = false;
+        this.clearIdleTimer();
         if (this.pausedAt > 0) {
           this.pausedTotalMs += Date.now() - this.pausedAt;
           this.pausedAt = 0;
@@ -385,6 +394,7 @@ export class GuildPlayer {
     if (ok) {
       this.paused = true;
       this.pausedAt = Date.now();
+      this.scheduleIdleDisconnect();
     }
     return true;
   }
@@ -485,10 +495,12 @@ export class GuildPlayer {
     this.clearIdleTimer();
     if (config.idleTimeoutSeconds <= 0) return;
 
+    const mins = Math.max(1, Math.round(config.idleTimeoutSeconds / 60));
     this.idleTimer = setTimeout(() => {
       if (this.isDestroyed) return;
-      if (!this.currentTrack && this.queue.length === 0) {
-        this.destroy('Очередь завершена — бот вышел из голосового канала из-за бездействия.');
+      const isIdle = (!this.currentTrack && this.queue.length === 0) || this.paused;
+      if (isIdle) {
+        this.destroy(`Музыка не играет уже ${mins} мин — выхожу из голосового канала.`);
       }
     }, config.idleTimeoutSeconds * 1000);
     this.idleTimer.unref();
@@ -501,12 +513,32 @@ export class GuildPlayer {
     }
   }
 
+  scheduleAloneDisconnect() {
+    if (this.aloneTimer || config.aloneTimeoutSeconds <= 0) return;
+
+    const mins = Math.max(1, Math.round(config.aloneTimeoutSeconds / 60));
+    this.aloneTimer = setTimeout(() => {
+      this.aloneTimer = null;
+      if (this.isDestroyed) return;
+      this.destroy(`В голосовом канале никого нет уже ${mins} мин — выхожу.`);
+    }, config.aloneTimeoutSeconds * 1000);
+    this.aloneTimer.unref();
+  }
+
+  clearAloneTimer() {
+    if (this.aloneTimer) {
+      clearTimeout(this.aloneTimer);
+      this.aloneTimer = null;
+    }
+  }
+
   destroy(reasonMessage = null) {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
     this.playGeneration += 1;
 
     this.clearIdleTimer();
+    this.clearAloneTimer();
     this.cleanupActiveStream();
     this.queue = [];
     this.currentTrack = null;

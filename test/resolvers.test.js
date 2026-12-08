@@ -33,6 +33,8 @@ import {
 } from '../src/resolvers/tiktokResolver.js';
 import { formatDuration, parseTimeToSeconds } from '../src/utils/format.js';
 import { formatFfmpegHeaders } from '../src/audio/streamFactory.js';
+import { GuildPlayer } from '../src/audio/GuildPlayer.js';
+import { config } from '../src/config.js';
 import { getSlashCommandsJson } from '../src/bot/commands.js';
 import { formatAutocompleteChoices } from '../src/bot/interactionHandler.js';
 
@@ -222,13 +224,17 @@ test('Format helpers, FFmpeg headers sanitization, and slash command definitions
     assert.ok(names.has(required), `Missing slash command: ${required}`);
   }
 
-  // Verify Russian localizations exist and follow Discord's lowercase rules on every command & option
+  // Verify /play stays in English while other commands & all options have clean Russian localizations
   const ruCmdNames = new Set();
   for (const cmd of commands) {
-    const ruName = cmd.name_localizations?.ru;
-    assert.ok(ruName && /^[а-яё0-9_-]{1,32}$/.test(ruName), `Invalid ru localization for /${cmd.name}: ${ruName}`);
-    assert.ok(!ruCmdNames.has(ruName), `Duplicate ru command name: ${ruName}`);
-    ruCmdNames.add(ruName);
+    if (cmd.name === 'play') {
+      assert.equal(cmd.name_localizations?.ru, undefined, '/play should stay in English');
+    } else {
+      const ruName = cmd.name_localizations?.ru;
+      assert.ok(ruName && /^[а-яё0-9_-]{1,32}$/.test(ruName), `Invalid ru localization for /${cmd.name}: ${ruName}`);
+      assert.ok(!ruCmdNames.has(ruName), `Duplicate ru command name: ${ruName}`);
+      ruCmdNames.add(ruName);
+    }
     for (const opt of cmd.options || []) {
       const ruOpt = opt.name_localizations?.ru;
       assert.ok(ruOpt && /^[а-яё0-9_-]{1,32}$/.test(ruOpt), `Invalid ru option localization for ${cmd.name}.${opt.name}: ${ruOpt}`);
@@ -271,4 +277,49 @@ test('Format helpers, FFmpeg headers sanitization, and slash command definitions
   }
   assert.equal(choices[0].value, 'https://www.youtube.com/watch?v=5NV6Rdv1a3I');
   assert.equal(choices[1].value, 'SC Artist — Long SoundCloud Track');
+});
+
+test('GuildPlayer auto-disconnect timers (alone in channel and idle/paused)', async () => {
+  const origIdle = config.idleTimeoutSeconds;
+  const origAlone = config.aloneTimeoutSeconds;
+  try {
+    config.idleTimeoutSeconds = 0.05;
+    config.aloneTimeoutSeconds = 0.05;
+
+    // 1. Alone timer must disconnect even while a track is actively playing
+    let destroyedAlone = false;
+    const p1 = new GuildPlayer('g1', () => {
+      destroyedAlone = true;
+    });
+    p1.currentTrack = { title: 'Playing Song' };
+    p1.scheduleAloneDisconnect();
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(destroyedAlone, true);
+
+    // 2. Idle timer must disconnect when paused (not playing music)
+    let destroyedPaused = false;
+    const p2 = new GuildPlayer('g2', () => {
+      destroyedPaused = true;
+    });
+    p2.currentTrack = { title: 'Paused Song' };
+    p2.paused = true;
+    p2.scheduleIdleDisconnect();
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(destroyedPaused, true);
+
+    // 3. Clearing aloneTimer when a human returns prevents disconnect
+    let destroyedReturned = false;
+    const p3 = new GuildPlayer('g3', () => {
+      destroyedReturned = true;
+    });
+    p3.currentTrack = { title: 'Song' };
+    p3.scheduleAloneDisconnect();
+    p3.clearAloneTimer();
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(destroyedReturned, false);
+    p3.destroy();
+  } finally {
+    config.idleTimeoutSeconds = origIdle;
+    config.aloneTimeoutSeconds = origAlone;
+  }
 });

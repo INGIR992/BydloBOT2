@@ -26,7 +26,11 @@ export const config = {
   spotifyClientSecret: (process.env.SPOTIFY_CLIENT_SECRET || '').trim(),
 
   defaultVolume: clamp(process.env.DEFAULT_VOLUME, 0, 200, 80),
-  idleTimeoutSeconds: parsePositiveInt(process.env.IDLE_TIMEOUT_SECONDS, 180),
+  idleTimeoutSeconds: parsePositiveInt(process.env.IDLE_TIMEOUT_SECONDS, 600),
+  aloneTimeoutSeconds: parsePositiveInt(
+    process.env.ALONE_TIMEOUT_SECONDS ?? process.env.IDLE_TIMEOUT_SECONDS,
+    600
+  ),
   maxPlaylistTracks: clamp(process.env.MAX_PLAYLIST_TRACKS, 1, 1000, 200),
 
   ytdlpCookiesFile: (process.env.YTDLP_COOKIES_FILE || '').trim(),

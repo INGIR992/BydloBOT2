@@ -105,35 +105,35 @@ export function createHelpEmbed() {
   const p = config.botPrefix;
   return new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle('🎵 Справка по музыкальному боту')
+    .setTitle('🎵 Команды бота')
     .setDescription(
-      'Поддерживает любые прямые медиа-ссылки (`.mp3`, `.mp4`, `.ogg`, `.wav`, `.flac`, `.webm`, `.m3u8`, радио, вложения Discord), ссылки из **TikTok** (видео, короткие ссылки `vm.tiktok.com` и фото-слайдшоу), а также треки, альбомы, плейлисты и поиск по **YouTube**, **Spotify** и **SoundCloud**.'
+      'Воспроизводит любые прямые ссылки на аудио/видео (`.mp3`, `.mp4`, `.ogg`, `.wav`, `.flac`, `.webm`, `.m3u8`, радио, файлы из Discord), ссылки из **TikTok**, а также треки, альбомы, плейлисты и поиск по **YouTube**, **Spotify** и **SoundCloud**.'
     )
     .addFields(
       {
-        name: '▶️ Воспроизведение и поиск',
+        name: '▶️ Музыка и поиск',
         value: [
-          '`/играть <запрос> [площадка] [файл]` — включить трек, плейлист или файл (при вводе названия сразу появляются подсказки)',
-          '`/поиск <площадка> <запрос>` — поиск по названию с выбором из результатов',
-          `Текстовые шорткаты (если включены): \`${p}играть\`, \`${p}yt\`, \`${p}sp\`, \`${p}sc\``,
+          '`/play <трек> [площадка] [файл]` — включить трек, плейлист или файл (при вводе названия сразу появляются подсказки)',
+          '`/поиск <площадка> <трек>` — поиск по названию с выбором из списка',
+          `Текстовые команды (если включены): \`${p}play\`, \`${p}yt\`, \`${p}sp\`, \`${p}sc\``,
         ].join('\n'),
       },
       {
         name: '🎛️ Управление плеером',
         value: [
           '`/пауза` — пауза / продолжить',
-          '`/пропустить [количество]` — пропустить трек(и)',
-          '`/стоп` — остановить и выйти из голосового канала',
+          '`/пропустить [сколько]` — пропустить трек(и)',
+          '`/стоп` — остановить музыку и выйти из канала',
           '`/громкость <0-200>` — изменить громкость',
           '`/перемотка <время>` — перемотать трек (`1:30` или `90`)',
-          '`/повтор <Выкл|Текущий трек|Вся очередь>` — режим повтора',
+          '`/повтор <Выключен|Один трек|Вся очередь>` — режим повтора',
         ].join('\n'),
       },
       {
         name: '📜 Очередь',
         value: [
           '`/очередь [страница]` — список треков в очереди',
-          '`/сейчас` — текущий трек и прогресс',
+          '`/сейчас` — что сейчас играет и прогресс',
           '`/перемешать` — перемешать очередь',
           '`/удалить <номер>` — удалить трек из очереди',
           '`/очистить` — очистить очередь',
@@ -246,7 +246,7 @@ export function buildSearchReply({ platform, query, tracks, note, userId, guildI
   const embed = new EmbedBuilder()
     .setColor(meta.color)
     .setTitle(`${meta.emoji} Результаты поиска • ${meta.name}`)
-    .setDescription(`Запрос: **${truncate(query, 100)}**\n\n${lines.join('\n')}`)
+    .setDescription(`Поиск: **${truncate(query, 100)}**\n\n${lines.join('\n')}`)
     .setFooter({ text: 'Выберите нужный трек в меню ниже (активно 2 минуты).' });
 
   const menu = new StringSelectMenuBuilder()
@@ -377,7 +377,7 @@ async function handleSlashCommand(interaction, playerManager) {
 
     if (!query && !file) {
       await interaction.reply({
-        embeds: [createErrorEmbed('Укажите ссылку/название в поле `запрос` или прикрепите медиафайл в поле `файл`.')],
+        embeds: [createErrorEmbed('Укажите название или ссылку в поле `трек`, либо прикрепите файл в поле `файл`.')],
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -683,7 +683,7 @@ async function handleButton(interaction, playerManager) {
       components: [buildPlayerButtons(state)],
     });
     await interaction.followUp({
-      embeds: [createInfoEmbed('🔀 Перемешано', `Очередь (${player.queue.length} шт.) перемешана.`)],
+      embeds: [createInfoEmbed('🔀 Перемешано', `Перемешано треков в очереди: **${player.queue.length}**.`)],
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -723,7 +723,7 @@ async function handleSelectMenu(interaction, playerManager) {
 
   if (interaction.user.id !== session.userId) {
     await interaction.reply({
-      embeds: [createErrorEmbed('Выбрать трек может только пользователь, запустивший поиск.')],
+      embeds: [createErrorEmbed('Выбрать трек может только тот, кто запустил поиск.')],
       flags: MessageFlags.Ephemeral,
     });
     return;

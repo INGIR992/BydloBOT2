@@ -70,7 +70,7 @@ export function createMessageHandler(playerManager) {
         }
 
         const loadingMsg = await message.reply({
-          embeds: [createInfoEmbed('🔎 Загрузка...', 'Обрабатываю запрос...')],
+          embeds: [createInfoEmbed('🔎 Поиск...', 'Ищу трек...')],
         });
 
         try {
